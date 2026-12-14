@@ -1,20 +1,21 @@
-import 'package:beseech/business/prayers.dart';
+import 'package:beseech/app/di.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/prayer.dart';
 import 'package:beseech/domain/models/prayer_slot.dart';
 import 'package:beseech/ui/design/beseech_design.dart';
 import 'package:beseech/ui/formatting.dart';
 import 'package:beseech/ui/prayer_visuals.dart';
 import 'package:beseech/ui/widgets/beseech_components.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_database/app/liquid_widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-class HistoryPage extends StatelessWidget {
+class HistoryPage extends SignalConsumer {
   const HistoryPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final prayers = context.watch<PrayersController>();
+    final prayers = context(prayersControllerProvider);
+    prayers.prayers.value;
     final records = prayers.records;
 
     return SafeArea(
@@ -24,15 +25,12 @@ class HistoryPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('History', style: context.sectionTitle),
-            Text(
-              'Every day you have logged',
-              style: context.muted,
-            ),
-            BeseechSpace.gapMd,
+            Text('Every day you have logged', style: context.muted),
+            BeseechSpace.gapSm,
             Expanded(
               child: records.isEmpty
-                  ? const LiquidEmptyState(
-                      icon: Icons.history_rounded,
+                  ? const BeseechEmptyState(
+                      icon: CupertinoIcons.clock,
                       message: 'No logged days yet.\nStart on the Today tab.',
                     )
                   : ListView.separated(
@@ -50,14 +48,14 @@ class HistoryPage extends StatelessWidget {
   }
 }
 
-class _HistoryTile extends StatelessWidget {
+class _HistoryTile extends SignalConsumer {
   const _HistoryTile({required this.prayer});
 
   final Prayer prayer;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final scheme = context.scheme;
 
     return BeseechSection(
       child: Column(
@@ -70,21 +68,21 @@ class _HistoryTile extends StatelessWidget {
               BeseechSummaryStat(
                 label: 'Ada',
                 value: '${prayer.adaCount}',
-                icon: Icons.check_circle_rounded,
+                icon: CupertinoIcons.check_mark_circled_solid,
                 tone: BeseechColors.ada,
               ),
               BeseechSpace.gapSm,
               BeseechSummaryStat(
                 label: 'Qaza',
                 value: '${prayer.qazaCount}',
-                icon: Icons.cancel_rounded,
+                icon: CupertinoIcons.clear_circled_solid,
                 tone: BeseechColors.qaza,
               ),
               BeseechSpace.gapSm,
               BeseechSummaryStat(
                 label: 'Left',
                 value: '${prayer.awaitingCount}',
-                icon: Icons.schedule_rounded,
+                icon: CupertinoIcons.clock_solid,
                 tone: BeseechColors.awaiting,
               ),
             ],
@@ -95,7 +93,7 @@ class _HistoryTile extends StatelessWidget {
             runSpacing: BeseechSpace.xs,
             children: [
               for (final slot in PrayerSlot.values)
-                LiquidPill(
+                BeseechPill(
                   icon: prayerStatusIcon(prayer.statusFor(slot)),
                   label: slot.label,
                   tone: prayerStatusColor(prayer.statusFor(slot), scheme),

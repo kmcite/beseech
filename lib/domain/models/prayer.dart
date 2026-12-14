@@ -1,9 +1,9 @@
 import 'package:beseech/domain/models/prayer_status.dart';
-import 'package:shared_database/shared_database.dart';
+import 'package:objectbox/objectbox.dart';
 
+@Entity()
 class Prayer {
   Prayer({
-    this.id,
     DateTime? date,
     this.fajr,
     this.zuhr,
@@ -12,7 +12,10 @@ class Prayer {
     this.isha,
   }) : date = date ?? DateTime.now();
 
-  String? id;
+  @Id()
+  int id = 0;
+
+  @Property(type: PropertyType.date)
   DateTime date;
 
   bool? fajr;
@@ -32,27 +35,14 @@ class Prayer {
   PrayerStatus get ishaStatus => prayerStatus(isha);
   set ishaStatus(PrayerStatus status) => isha = statusPrayer(status);
 
-  factory Prayer.fromRecord(SharedRecord record) {
-    final data = record.data;
-    return Prayer(
-      id: record.id,
-      date: DateTime.parse(data['date'] as String),
-      fajr: data['fajr'] as bool?,
-      zuhr: data['zuhr'] as bool?,
-      asr: data['asr'] as bool?,
-      maghrib: data['maghrib'] as bool?,
-      isha: data['isha'] as bool?,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-        'date': DateTime(date.year, date.month, date.day).toIso8601String(),
-        'fajr': fajr,
-        'zuhr': zuhr,
-        'asr': asr,
-        'maghrib': maghrib,
-        'isha': isha,
-      };
+  Prayer copy() => Prayer(
+        date: date,
+        fajr: fajr,
+        zuhr: zuhr,
+        asr: asr,
+        maghrib: maghrib,
+        isha: isha,
+      )..id = id;
 
   int get awaitingCount {
     var count = 0;
@@ -83,8 +73,4 @@ class Prayer {
     if (isha == false) count++;
     return count;
   }
-
-  @override
-  String toString() =>
-      'Prayer{id: $id, date: $date, fajr: $fajr, zuhr: $zuhr, asr: $asr, maghrib: $maghrib, isha: $isha}';
 }

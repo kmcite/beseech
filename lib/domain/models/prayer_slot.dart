@@ -1,6 +1,6 @@
 import 'package:beseech/domain/models/prayer.dart';
 import 'package:beseech/domain/models/prayer_status.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 enum PrayerSlot {
   fajr,
@@ -26,19 +26,11 @@ enum PrayerSlot {
       };
 
   IconData get icon => switch (this) {
-        PrayerSlot.fajr => Icons.wb_twilight_rounded,
-        PrayerSlot.zuhr => Icons.wb_sunny_rounded,
-        PrayerSlot.asr => Icons.wb_cloudy_rounded,
-        PrayerSlot.maghrib => Icons.wb_twilight_rounded,
-        PrayerSlot.isha => Icons.nightlight_rounded,
-      };
-
-  TimeOfDay? get sortHint => switch (this) {
-        PrayerSlot.fajr => const TimeOfDay(hour: 5, minute: 0),
-        PrayerSlot.zuhr => const TimeOfDay(hour: 12, minute: 30),
-        PrayerSlot.asr => const TimeOfDay(hour: 15, minute: 45),
-        PrayerSlot.maghrib => const TimeOfDay(hour: 18, minute: 30),
-        PrayerSlot.isha => const TimeOfDay(hour: 20, minute: 0),
+        PrayerSlot.fajr => CupertinoIcons.sunrise,
+        PrayerSlot.zuhr => CupertinoIcons.sun_max,
+        PrayerSlot.asr => CupertinoIcons.cloud_sun,
+        PrayerSlot.maghrib => CupertinoIcons.sunset,
+        PrayerSlot.isha => CupertinoIcons.moon_stars,
       };
 }
 

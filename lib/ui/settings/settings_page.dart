@@ -1,15 +1,18 @@
+import 'package:beseech/app/di.dart';
 import 'package:beseech/business/configuration.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/ui/design/beseech_design.dart';
 import 'package:beseech/ui/widgets/beseech_components.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-class SettingsPage extends StatelessWidget {
+import 'package:cupertino_ui/cupertino_ui.dart';
+
+class SettingsPage extends SignalConsumer {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final config = context.watch<ConfigurationController>();
-    final scheme = Theme.of(context).colorScheme;
+    final config = context(configurationControllerProvider);
+    final isDark = config.dark.value;
 
     return SafeArea(
       child: Padding(
@@ -18,16 +21,16 @@ class SettingsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Settings', style: context.sectionTitle),
-            BeseechSpace.gapMd,
+            BeseechSpace.gapSm,
             BeseechSection(
               title: 'Appearance',
               child: BeseechThemeToggle(
-                isDark: config.dark,
-                onSelectLight: config.toggleDark,
-                onSelectDark: config.toggleDark,
+                isDark: isDark,
+                onSelectLight: () => config.setDark(false),
+                onSelectDark: () => config.setDark(true),
               ),
             ),
-            BeseechSpace.gapMd,
+            BeseechSpace.gapSm,
             BeseechSection(
               title: 'Data',
               child: Column(
@@ -38,12 +41,9 @@ class SettingsPage extends StatelessWidget {
                     style: context.muted,
                   ),
                   BeseechSpace.gapSm,
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      foregroundColor: scheme.error,
-                    ),
+                  BeseechDestructiveButton(
+                    label: 'Reset all data',
                     onPressed: () => _confirmReset(context, config),
-                    child: const Text('Reset all data'),
                   ),
                 ],
               ),
@@ -58,19 +58,20 @@ class SettingsPage extends StatelessWidget {
     BuildContext context,
     ConfigurationController config,
   ) async {
-    final agreed = await showDialog<bool>(
+    final agreed = await showCupertinoDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => CupertinoAlertDialog(
         title: const Text('Reset everything?'),
         content: const Text(
           'This cannot be undone. All prayer logs and profile data will be removed.',
         ),
         actions: [
-          TextButton(
+          CupertinoDialogAction(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          FilledButton(
+          CupertinoDialogAction(
+            isDestructiveAction: true,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Reset'),
           ),

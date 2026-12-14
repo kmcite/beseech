@@ -6,9 +6,9 @@
 
 #include "generated_plugin_registrant.h"
 
-#include <shared_database_windows/shared_database_windows_plugin_c_api.h>
+#include <objectbox_flutter_libs/objectbox_flutter_libs_plugin.h>
 
 void RegisterPlugins(flutter::PluginRegistry* registry) {
-  SharedDatabaseWindowsPluginCApiRegisterWithRegistrar(
-      registry->GetRegistrarForPlugin("SharedDatabaseWindowsPluginCApi"));
+  ObjectboxFlutterLibsPluginRegisterWithRegistrar(
+      registry->GetRegistrarForPlugin("ObjectboxFlutterLibsPlugin"));
 }

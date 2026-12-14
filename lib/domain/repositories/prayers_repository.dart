@@ -1,33 +1,29 @@
 import 'dart:async';
 
-import 'package:beseech/domain/collections.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/prayer.dart';
-import 'package:beseech/domain/services/database_service.dart';
-import 'package:flutter/foundation.dart';
-import 'package:shared_database/shared_database.dart';
+import 'package:beseech/domain/store.dart';
+import 'package:beseech/objectbox.g.dart';
 
-class PrayersRepository extends ChangeNotifier {
-  PrayersRepository(this._database);
-
-  final DatabaseService _database;
-  StreamSubscription<List<SharedRecord>>? _watch;
-  List<Prayer> _prayers = [];
-
-  List<Prayer> get prayers => List.unmodifiable(_prayers);
-
-  Future<void> init() async {
-    await _database.db.getAll(BeseechCollections.prayers);
-    _watch = _database.db
-        .watchCollection(BeseechCollections.prayers)
-        .listen(_onCollectionChanged);
+class PrayersRepository {
+  PrayersRepository(Store store) : _box = store.box<Prayer>() {
+    _watch = _box
+        .query()
+        .watch(triggerImmediately: true)
+        .map((q) => q.find())
+        .listen(_onPrayersChanged);
   }
 
-  void _onCollectionChanged(List<SharedRecord> records) {
-    _prayers = records
-        .map(Prayer.fromRecord)
-        .toList()
+  final Box<Prayer> _box;
+  final prayers = signal<List<Prayer>>(const []);
+
+  StreamSubscription<List<Prayer>>? _watch;
+
+  void _onPrayersChanged(List<Prayer> value) {
+    final sorted = List<Prayer>.from(value)
       ..sort((a, b) => b.date.compareTo(a.date));
-    notifyListeners();
+    prayers.value = sorted;
   }
 
   static DateTime dateOnly(DateTime value) =>
@@ -40,42 +36,24 @@ class PrayersRepository extends ChangeNotifier {
   }
 
   Prayer? byDate(DateTime dateOnly) {
-    for (final prayer in _prayers) {
+    for (final prayer in prayers.value) {
       if (dateOnlyComparison(prayer.date, dateOnly)) return prayer;
     }
     return null;
   }
 
-  bool existsByDate(DateTime dateOnly) => byDate(dateOnly) != null;
-
-  Future<void> put(Prayer prayer) async {
-    final id = await _database.db.put(
-      BeseechCollections.prayers,
-      prayer.toJson(),
-      id: prayer.id,
-    );
-    prayer.id ??= id;
-    if (kDebugMode) {
-      // ignore: avoid_print
-      print('put<Prayer> id=$id');
-    }
-  }
+  Future<void> put(Prayer prayer) async => _box.put(prayer);
 
   Future<void> remove(Prayer prayer) async {
-    final id = prayer.id;
-    if (id == null) return;
-    await _database.db.delete(BeseechCollections.prayers, id);
+    if (prayer.id == 0) return;
+    _box.remove(prayer.id);
   }
 
-  Future<void> removeAll() async {
-    for (final prayer in List<Prayer>.from(_prayers)) {
-      await remove(prayer);
-    }
-  }
+  Future<void> removeAll() async => _box.removeAll();
 
-  @override
-  void dispose() {
-    _watch?.cancel();
-    super.dispose();
-  }
+  void dispose() => _watch?.cancel();
 }
+
+final prayersRepositoryProvider = provider(
+  (c) => PrayersRepository(c(storeProvider)),
+);

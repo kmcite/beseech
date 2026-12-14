@@ -1,56 +1,32 @@
-import 'dart:async';
-
-import 'package:beseech/domain/collections.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/settings.dart';
-import 'package:beseech/domain/services/database_service.dart';
-import 'package:flutter/foundation.dart';
-import 'package:shared_database/shared_database.dart';
+import 'package:beseech/domain/models/settings_entity.dart';
+import 'package:beseech/domain/store.dart';
+import 'package:beseech/objectbox.g.dart';
 
-class ConfigurationRepository extends ChangeNotifier {
-  ConfigurationRepository(this._database) {
-    _database.addListener(notifyListeners);
-  }
-
-  final DatabaseService _database;
-  Settings _settings = Settings();
-  StreamSubscription<SharedRecord?>? _watch;
-
-  Settings get settings => _settings;
-  bool get isReady => _database.isReady;
-
-  Future<void> init() async {
-    final record = await _database.db.get(
-      BeseechCollections.settings,
-      BeseechRecordIds.appSettings,
-    );
-    if (record != null) {
-      _settings = Settings.fromJson(record.data);
+class ConfigurationRepository {
+  ConfigurationRepository(Store store) : _store = store {
+    final box = store.box<SettingsEntity>();
+    var row = box.get(SettingsEntity.settingsId);
+    if (row == null) {
+      row = SettingsEntity(id: SettingsEntity.settingsId);
+      box.put(row);
     }
-    _watch = _database.db
-        .watchRecord(BeseechCollections.settings, BeseechRecordIds.appSettings)
-        .listen((record) {
-      if (record != null) {
-        _settings = Settings.fromJson(record.data);
-        notifyListeners();
-      }
-    });
-    notifyListeners();
+    settings.value = row.toDomain();
   }
+
+  final Store _store;
+  final settings = signal(Settings());
 
   Future<void> save(Settings value) async {
-    _settings = value;
-    notifyListeners();
-    await _database.db.put(
-      BeseechCollections.settings,
-      value.toJson(),
-      id: BeseechRecordIds.appSettings,
-    );
+    settings.value = value;
+    _store.box<SettingsEntity>().put(SettingsEntity.fromDomain(value));
   }
 
-  @override
-  void dispose() {
-    _watch?.cancel();
-    _database.removeListener(notifyListeners);
-    super.dispose();
-  }
+  void dispose() {}
 }
+
+final configurationRepositoryProvider = provider(
+  (c) => ConfigurationRepository(c(storeProvider)),
+);

@@ -1,54 +1,34 @@
-import 'dart:async';
-
-import 'package:beseech/domain/collections.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/user.dart';
-import 'package:beseech/domain/services/database_service.dart';
-import 'package:flutter/foundation.dart';
-import 'package:shared_database/shared_database.dart';
+import 'package:beseech/domain/models/user_entity.dart';
+import 'package:beseech/domain/store.dart';
+import 'package:beseech/objectbox.g.dart';
 
-class UserRepository extends ChangeNotifier {
-  UserRepository(this._database);
-
-  final DatabaseService _database;
-  User _user = User();
-  StreamSubscription<SharedRecord?>? _watch;
-
-  User get user => _user;
-
-  Future<void> init() async {
-    final record = await _database.db.get(
-      BeseechCollections.user,
-      BeseechRecordIds.userProfile,
-    );
-    if (record != null) {
-      _user = User.fromJson(record.data);
+class UserRepository {
+  UserRepository(Store store) : _store = store {
+    final box = store.box<UserEntity>();
+    var existing = box.get(UserEntity.profileId);
+    if (existing == null) {
+      existing = UserEntity(id: UserEntity.profileId);
+      box.put(existing);
     }
-    _watch = _database.db
-        .watchRecord(BeseechCollections.user, BeseechRecordIds.userProfile)
-        .listen((record) {
-      if (record != null) {
-        _user = User.fromJson(record.data);
-        notifyListeners();
-      }
-    });
-    notifyListeners();
+    user.value = existing.toDomain();
   }
 
+  final Store _store;
+  final user = signal(User());
+
   Future<void> save(User value) async {
-    _user = value;
-    notifyListeners();
-    await _database.db.put(
-      BeseechCollections.user,
-      value.toJson(),
-      id: BeseechRecordIds.userProfile,
-    );
+    user.value = value;
+    _store.box<UserEntity>().put(UserEntity.fromDomain(value));
   }
 
   Future<void> reset() => save(User());
 
-  @override
-  void dispose() {
-    _watch?.cancel();
-    super.dispose();
-  }
+  void dispose() {}
 }
+
+final userRepositoryProvider = provider(
+  (c) => UserRepository(c(storeProvider)),
+);

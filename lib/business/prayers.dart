@@ -1,26 +1,22 @@
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/prayer.dart';
 import 'package:beseech/domain/models/prayer_slot.dart';
 import 'package:beseech/domain/models/user.dart';
 import 'package:beseech/domain/repositories/prayers_repository.dart';
 import 'package:beseech/domain/services/prayer_ledger.dart';
-import 'package:flutter/foundation.dart';
 
-class PrayersController extends ChangeNotifier {
-  PrayersController(this._repository) {
-    _repository.addListener(notifyListeners);
-  }
+class PrayersController {
+  PrayersController(this._repository);
 
   final PrayersRepository _repository;
 
-  List<Prayer> get prayers => _repository.prayers;
+  Signal<List<Prayer>> get prayers => _repository.prayers;
 
-  List<Prayer> get records {
-    final list = List<Prayer>.from(prayers);
-    list.sort((a, b) => b.date.compareTo(a.date));
-    return list;
-  }
+  List<Prayer> get records => List<Prayer>.from(prayers.value);
 
-  PrayerLedger ledger(User user) => PrayerLedger(user: user, prayers: prayers);
+  PrayerLedger ledger(User user) =>
+      PrayerLedger(user: user, prayers: prayers.value);
 
   Prayer? prayerOn(DateTime date) =>
       _repository.byDate(PrayersRepository.dateOnly(date));
@@ -40,17 +36,9 @@ class PrayersController extends ChangeNotifier {
     await _repository.put(prayer);
   }
 
-  Future<void> setSlot(DateTime date, PrayerSlot slot, bool? value) async {
-    final prayer = await ensureDay(date);
-    prayer.setSlot(slot, value);
-    await _repository.put(prayer);
-  }
-
   Future<void> deleteDay(Prayer prayer) => _repository.remove(prayer);
-
-  @override
-  void dispose() {
-    _repository.removeListener(notifyListeners);
-    super.dispose();
-  }
 }
+
+final prayersControllerProvider = provider(
+  (c) => PrayersController(c(prayersRepositoryProvider)),
+);

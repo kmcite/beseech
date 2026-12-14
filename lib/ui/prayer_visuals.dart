@@ -1,8 +1,8 @@
 import 'package:beseech/ui/design/beseech_design.dart';
 import 'package:beseech/domain/models/prayer_status.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-Color prayerStatusColor(PrayerStatus status, ColorScheme scheme) {
+Color prayerStatusColor(PrayerStatus status, BeseechSemanticColors scheme) {
   return switch (status) {
     PrayerStatus.prayed => BeseechColors.ada,
     PrayerStatus.notPrayed => scheme.error,
@@ -12,9 +12,9 @@ Color prayerStatusColor(PrayerStatus status, ColorScheme scheme) {
 
 IconData prayerStatusIcon(PrayerStatus status) {
   return switch (status) {
-    PrayerStatus.prayed => Icons.check_circle_rounded,
-    PrayerStatus.notPrayed => Icons.cancel_rounded,
-    PrayerStatus.awaiting => Icons.schedule_rounded,
+    PrayerStatus.prayed => CupertinoIcons.check_mark_circled_solid,
+    PrayerStatus.notPrayed => CupertinoIcons.clear_circled_solid,
+    PrayerStatus.awaiting => CupertinoIcons.clock_solid,
   };
 }
 

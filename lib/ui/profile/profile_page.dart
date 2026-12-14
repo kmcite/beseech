@@ -1,23 +1,25 @@
-import 'package:beseech/business/information.dart';
-import 'package:beseech/business/prayers.dart';
+import 'package:beseech/app/di.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/age_vysor.dart';
+import 'package:beseech/ui/beseech_date_picker.dart';
 import 'package:beseech/ui/design/beseech_design.dart';
 import 'package:beseech/ui/formatting.dart';
 import 'package:beseech/ui/widgets/beseech_components.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_database/app/liquid_widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends SignalConsumer {
   const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final profile = context.watch<InformationController>();
-    final prayers = context.watch<PrayersController>();
-    final ledger = prayers.ledger(profile.user);
-    final user = profile.user;
-    final scheme = Theme.of(context).colorScheme;
+    final profile = context(informationControllerProvider);
+    final prayers = context(prayersControllerProvider);
+    profile.user.value;
+    profile.ageTick.value;
+
+    final user = profile.user.value;
+    final ledger = prayers.ledger(user);
 
     return SafeArea(
       child: Padding(
@@ -32,68 +34,65 @@ class ProfilePage extends StatelessWidget {
                 'Used to estimate remaining prayers since obligation',
                 style: context.muted,
               ),
-              BeseechSpace.gapMd,
+              BeseechSpace.gapSm,
               BeseechSection(
                 title: 'Identity',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BeseechFieldLabel('Name'),
-                    TextFormField(
-                      initialValue: user.name,
+                    _NameField(
+                      value: user.name,
                       onChanged: profile.setName,
-                      style: context.bodyStrong,
-                      decoration: const InputDecoration(
-                        hintText: 'Your name',
-                      ),
                     ),
-                    BeseechSpace.gapLg,
-                    LiquidSurface(
-                      variant: LiquidVariant.chip,
-                      highlight: true,
+                    BeseechSpace.gapSm,
+                    BeseechSurface(
+                      color: context.scheme.primaryContainer.withValues(alpha: 0.5),
+                      padding: BeseechSpace.cardInset,
                       child: Text(
                         user.ageVysor.format(profile.age),
                         textAlign: TextAlign.center,
                         style: context.sectionTitle.copyWith(
-                          color: scheme.primary,
+                          color: context.scheme.primary,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              BeseechSpace.gapMd,
+              BeseechSpace.gapSm,
               BeseechSection(
                 title: 'Dates',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BeseechFieldLabel('Date of birth'),
-                    FilledButton.tonal(
+                    BeseechActionButton(
+                      label: user.dateOfBirth.humanReadable,
                       onPressed: () => _pickDate(
                         context,
                         initial: user.dateOfBirth,
                         onPicked: profile.setDateOfBirth,
                       ),
-                      child: Text(user.dateOfBirth.humanReadable),
                     ),
-                    BeseechSpace.gapMd,
-                    LiquidToggleRow(
+                    BeseechSpace.gapSm,
+                    BeseechToggleRow(
                       title: 'I know my puberty date',
-                      subtitle: 'Otherwise we estimate from birth + 13 years',
+                      subtitle:
+                          'Otherwise we estimate from birth + 13 years',
                       value: user.knowsPubertyDate,
                       onChanged: profile.setKnowsPubertyDate,
                     ),
                     if (user.knowsPubertyDate) ...[
                       BeseechSpace.gapSm,
                       const BeseechFieldLabel('Puberty / obligation start'),
-                      FilledButton.tonal(
+                      BeseechActionButton(
+                        label: user.dateOfPuberty.humanReadable,
                         onPressed: () => _pickDate(
                           context,
                           initial: user.dateOfPuberty,
                           onPicked: profile.setDateOfPuberty,
                         ),
-                        child: Text(user.dateOfPuberty.humanReadable),
                       ),
                     ],
                     BeseechSpace.gapSm,
@@ -104,7 +103,7 @@ class ProfilePage extends StatelessWidget {
                   ],
                 ),
               ),
-              BeseechSpace.gapMd,
+              BeseechSpace.gapSm,
               BeseechSection(
                 title: 'Age display',
                 child: Wrap(
@@ -122,7 +121,7 @@ class ProfilePage extends StatelessWidget {
                   ],
                 ),
               ),
-              BeseechSpace.gapMd,
+              BeseechSpace.gapSm,
               BeseechSection(
                 title: 'Lifetime snapshot',
                 child: Column(
@@ -142,7 +141,7 @@ class ProfilePage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 96),
+              SizedBox(height: BeseechSpace.scrollBottom),
             ],
           ),
         ),
@@ -155,13 +154,57 @@ class ProfilePage extends StatelessWidget {
     required DateTime initial,
     required Future<void> Function(DateTime) onPicked,
   }) async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showBeseechDatePicker(
+      context,
       initialDate: initial,
-      firstDate: DateTime(1950),
-      lastDate: DateTime.now(),
+      minimumDate: DateTime(1950),
+      maximumDate: DateTime.now(),
     );
     if (picked != null) await onPicked(picked);
+  }
+}
+
+class _NameField extends StatefulWidget {
+  const _NameField({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(covariant _NameField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && widget.value != _controller.text) {
+      _controller.text = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BeseechSurface(
+      padding: EdgeInsets.zero,
+      child: CupertinoTextField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        style: context.bodyStrong,
+        placeholder: 'Your name',
+        padding: BeseechSpace.fieldInset,
+        decoration: const BoxDecoration(),
+      ),
+    );
   }
 }
 

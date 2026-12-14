@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class NavigationStack extends ChangeNotifier {
   NavigationStack(Widget home) : _stack = [home];
@@ -44,7 +44,7 @@ class AppDelegate extends RouterDelegate<Object>
       key: navigatorKey,
       pages: [
         for (var i = 0; i < pages.length; i++)
-          MaterialPage(
+          CupertinoPage(
             key: ValueKey('${pages[i].runtimeType}-$i'),
             child: pages[i],
           ),
@@ -85,27 +85,3 @@ class AppRouter {
   void clearAndGo(Widget page) => stack.clearAndGo(page);
 }
 
-extension BeseechNavigation on BuildContext {
-  AppRouter readRouter() {
-    final inherited = dependOnInheritedWidgetOfExactType<_RouterScope>();
-    return inherited!.router;
-  }
-
-  void pushPage(Widget page) => readRouter().push(page);
-
-  void popPage() => readRouter().pop();
-}
-
-class _RouterScope extends InheritedWidget {
-  const _RouterScope({required this.router, required super.child});
-
-  final AppRouter router;
-
-  @override
-  bool updateShouldNotify(_RouterScope oldWidget) =>
-      oldWidget.router != router;
-}
-
-Widget routerScope({required AppRouter router, required Widget child}) {
-  return _RouterScope(router: router, child: child);
-}

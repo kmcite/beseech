@@ -1,6 +1,6 @@
-import 'package:beseech/business/configuration.dart';
-import 'package:beseech/business/information.dart';
-import 'package:beseech/business/prayers.dart';
+import 'package:beseech/app/di.dart';
+import 'package:beseech/core/provider.dart';
+import 'package:beseech/core/signal.dart';
 import 'package:beseech/domain/models/prayer_slot.dart';
 import 'package:beseech/domain/models/prayer_status.dart';
 import 'package:beseech/ui/dashboard/day_strip.dart';
@@ -8,25 +8,27 @@ import 'package:beseech/ui/dashboard/prayer_slot_card.dart';
 import 'package:beseech/ui/dashboard/remaining_hero.dart';
 import 'package:beseech/ui/design/beseech_design.dart';
 import 'package:beseech/ui/formatting.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_database/app/liquid_widgets.dart';
+import 'package:beseech/ui/widgets/beseech_components.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends SignalConsumer {
   const DashboardPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final prayers = context.watch<PrayersController>();
-    final profile = context.watch<InformationController>();
-    final config = context.watch<ConfigurationController>();
-    final ledger = prayers.ledger(profile.user);
-    final selected = config.selectedDate;
+    final prayers = context(prayersControllerProvider);
+    final profile = context(informationControllerProvider);
+    final config = context(configurationControllerProvider);
+
+    prayers.prayers.value;
+    profile.user.value;
+    final ledger = prayers.ledger(profile.user.value);
+    final selected = config.selectedDate.value;
     final dayPrayer = prayers.prayerOn(selected);
 
-    final greeting = profile.user.name.trim().isEmpty
+    final greeting = profile.user.value.name.trim().isEmpty
         ? 'Assalamu alaikum'
-        : 'Salam, ${profile.user.name.trim()}';
+        : 'Salam, ${profile.user.value.name.trim()}';
 
     return SafeArea(
       child: Padding(
@@ -39,17 +41,14 @@ class DashboardPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(greeting, style: context.sectionTitle),
-                  const SizedBox(height: 4),
+                  BeseechSpace.gapXs,
                   Text(selected.humanReadable, style: context.muted),
-                  BeseechSpace.gapMd,
+                  BeseechSpace.gapSm,
                   RemainingHeroCard(ledger: ledger),
-                  BeseechSpace.gapMd,
+                  BeseechSpace.gapSm,
                   const DayStrip(),
-                  BeseechSpace.gapMd,
-                  const LiquidSectionHeader(
-                    title: 'Mark your salat',
-                  ),
-                  const SizedBox(height: 4),
+                  BeseechSpace.gapSm,
+                  const BeseechSectionHeader(title: 'Mark your salat'),
                   Text(
                     'Tap each row: pending → prayed → missed',
                     style: context.muted,
@@ -62,10 +61,10 @@ class DashboardPage extends StatelessWidget {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final slot = PrayerSlot.values[index];
-                  final status = dayPrayer?.statusFor(slot) ??
-                      PrayerStatus.awaiting;
+                  final status =
+                      dayPrayer?.statusFor(slot) ?? PrayerStatus.awaiting;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: BeseechSpace.sm),
+                    padding: const EdgeInsets.only(bottom: BeseechSpace.xs),
                     child: PrayerSlotCard(
                       slot: slot,
                       status: status,
@@ -76,7 +75,9 @@ class DashboardPage extends StatelessWidget {
                 childCount: PrayerSlot.values.length,
               ),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 88)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: BeseechSpace.scrollBottom),
+            ),
           ],
         ),
       ),
